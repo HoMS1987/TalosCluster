@@ -35,6 +35,8 @@ jobs:
     needs: filter
     name: Flate
     runs-on: ubuntu-latest
+    # A normal run takes under a minute; flate 0.8.1 hung until GitHub's 6 h default (#3648)
+    timeout-minutes: 15
     strategy:
       matrix:
         kind:
