@@ -1,0 +1,30 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: volsync
+  namespace: kube-prometheus-stack
+spec:
+  groups:
+    - name: volsync
+      rules:
+        # volsync_volume_out_of_sync is 1 once a backup misses its schedule (failed or still retrying).
+        # Templates use .Labels: Flux substitution would replace the dollar-sign labels variable.
+        - alert: VolSyncVolumeOutOfSync
+          expr: max by (obj_namespace, obj_name) (volsync_volume_out_of_sync{role="source"}) == 1
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "VolSync backup {{ .Labels.obj_namespace }}/{{ .Labels.obj_name }} is out of sync"
+            description: "Check with: kubectl get replicationsource -n {{ .Labels.obj_namespace }} {{ .Labels.obj_name }} -o jsonpath='{.status.latestMoverStatus}'"
+        # Without metrics the rule above stays silent, so alert when the VolSync controller stops reporting.
+        - alert: VolSyncMetricsAbsent
+          expr: absent(volsync_volume_out_of_sync)
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "VolSync reports no metrics"
+            description: "Check the volsync controller in the volsync namespace and its ServiceMonitor."

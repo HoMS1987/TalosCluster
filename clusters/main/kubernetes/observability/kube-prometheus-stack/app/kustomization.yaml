@@ -7,3 +7,4 @@ resources:
   - alertmanager.secret.yaml
   - alertmanagerconfig.yaml
   - prometheusrule-flux.yaml
+  - prometheusrule-volsync.yaml
