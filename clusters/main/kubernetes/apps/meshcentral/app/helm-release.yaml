@@ -45,6 +45,13 @@ spec:
         operator:
           cluster:
             singleNode: true
+            # Deviation: CNPG 1.31 revokes CONNECT on the postgres database from PUBLIC on new clusters,
+            # but MeshCentral connects to it at every start to check for its own database.
+            # Only applies to initdb (fresh installs, CI); the recovery bootstrap keeps the restored privileges.
+            # Remove once common passes bootstrap.initdb.allowPublicConnectToPostgres through.
+            initdb:
+              postInitSQL:
+                - GRANT CONNECT ON DATABASE postgres TO app;
           mode: recovery
           backups:
             enabled: true
