@@ -1,0 +1,132 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: website
+  namespace: website
+spec:
+  interval: 15m
+  chart:
+    spec:
+      chart: app-template
+      version: 5.4.0
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+      interval: 15m
+  timeout: 5m
+  maxHistory: 3
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  uninstall:
+    keepHistory: false
+  values:
+    controllers:
+      website:
+        containers:
+          app:
+            image:
+              repository: docker.io/nginxinc/nginx-unprivileged
+              tag: 1.31.7-alpine-slim@sha256:a8cb0f33d51fa107c96fd2bd3a71aaf564ec131e9d2bdf8700944f0ed8b170d7
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /
+                    port: &port 8080
+              readiness: *probe
+            resources:
+              requests:
+                cpu: 5m
+                memory: 16Mi
+              limits:
+                memory: 64Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: [ALL]
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      securityContext:
+        # UID/GID of the nginx user in the image
+        runAsUser: 101
+        runAsGroup: 101
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+
+    configMaps:
+      nginx:
+        data:
+          default.conf: |
+            server {
+              listen 8080;
+              root /usr/share/nginx/html;
+              server_tokens off;
+              access_log off;
+
+              add_header Content-Security-Policy "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
+              add_header Referrer-Policy no-referrer always;
+              add_header X-Content-Type-Options nosniff always;
+              # Short, so that a changed page shows up soon
+              add_header Cache-Control "public, max-age=300";
+
+              # Files a ConfigMap mount adds (..data) and the build file are not part of the page
+              location ~ (^|/)\.|/kustomization\.yaml$ {
+                return 404;
+              }
+            }
+
+    persistence:
+      content:
+        type: configMap
+        # Created by the Kustomization website-content
+        name: website-content
+        globalMounts:
+          - path: /usr/share/nginx/html
+            readOnly: true
+      nginx:
+        type: configMap
+        identifier: nginx
+        globalMounts:
+          - path: /etc/nginx/conf.d
+            readOnly: true
+      tmp:
+        type: emptyDir
+
+    service:
+      app:
+        controller: website
+        ports:
+          http:
+            port: *port
+
+    ingress:
+      app:
+        className: external
+        annotations:
+          nginx.ingress.kubernetes.io/from-to-www-redirect: "true"
+        hosts:
+          - host: ${DOMAIN_1}
+            paths:
+              - path: /
+                pathType: Prefix
+                service:
+                  identifier: app
+                  port: http
+        tls:
+          # Wildcard certificate, replicated into every namespace by the clusterissuer release
+          - secretName: certificate-issuer-domain-1-wildcard
+            hosts:
+              - ${DOMAIN_1}
+              - www.${DOMAIN_1}

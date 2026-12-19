@@ -14,6 +14,8 @@ skipList:
   - clusters/main/kubernetes/apps/wg-easy/app
   # Needs the database secret created by the blocky release
   - clusters/main/kubernetes/core/blocky-ui/app
+  # Needs the ConfigMap that Flux creates from a private repository
+  - clusters/main/kubernetes/apps/website/app
   # Needs its CRDs, which the test installs without
   - clusters/main/kubernetes/kube-system/node-feature-discovery/app
 
@@ -24,6 +26,9 @@ dummyEnv:
   MASTER1IP: 192.168.20.201
   SVCNET: 10.43.0.0/16
   DOMAIN_0: dummy0.local
+  DOMAIN_1: dummy1.local
+  DOMAIN_1_ZONE_IDENTIFIER: dummy
+  WEBSITE_REPO_URL: ssh://git@github.com/dummy/website.git
   DOMAIN_0_EMAIL: ci@dummy0.local
   DOMAIN_0_CLOUDFLARE_TOKEN: dummy
   PODNET: 10.42.0.0/16
