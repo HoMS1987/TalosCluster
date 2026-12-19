@@ -3,9 +3,9 @@ kind: Kustomization
 resources:
   - actualserver/ks.yaml
   - freshrss/ks.yaml
-  - ddns-updater
+  - ddns-updater/ks.yaml
   - grafana/ks.yaml
-  - homepage
+  - homepage/ks.yaml
   - immich/ks.yaml
   - kitchenowl/ks.yaml
   - meshcentral/ks.yaml
