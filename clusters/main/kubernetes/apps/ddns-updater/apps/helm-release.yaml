@@ -3,6 +3,9 @@ kind: HelmRelease
 metadata:
   name: ddns-updater
   namespace: ddns-updater
+  annotations:
+    # Flux must not delete this while it moves to a Kustomization of its own
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   interval: 5m
   chart:
