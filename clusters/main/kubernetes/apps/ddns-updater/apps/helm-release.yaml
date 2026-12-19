@@ -59,6 +59,24 @@ spec:
           token: "${DDNS_UPDATER_TOKEN}"
           ip_version: ipv4
           ipv6_suffix: ""
+        - provider: cloudflare
+          zone_identifier: "${DOMAIN_1_ZONE_IDENTIFIER}"
+          domain: "${DOMAIN_1}"
+          proxied: true
+          # Automatic, the only value Cloudflare allows for proxied records
+          ttl: 1
+          token: "${DDNS_UPDATER_TOKEN}"
+          ip_version: ipv4
+          ipv6_suffix: ""
+        - provider: cloudflare
+          zone_identifier: "${DOMAIN_1_ZONE_IDENTIFIER}"
+          domain: "www.${DOMAIN_1}"
+          proxied: true
+          # Automatic, the only value Cloudflare allows for proxied records
+          ttl: 1
+          token: "${DDNS_UPDATER_TOKEN}"
+          ip_version: ipv4
+          ipv6_suffix: ""
     workload:
       main:
         podSpec:

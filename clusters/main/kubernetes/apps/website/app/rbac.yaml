@@ -1,0 +1,32 @@
+---
+# The content comes from another repository. Flux applies it with this account, so that
+# repository can only change ConfigMaps in this namespace and nothing else in the cluster.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: website-content
+  namespace: website
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: website-content
+  namespace: website
+rules:
+  - apiGroups: [""]
+    resources: [configmaps]
+    verbs: [get, list, watch, create, update, patch, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: website-content
+  namespace: website
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: website-content
+subjects:
+  - kind: ServiceAccount
+    name: website-content
+    namespace: website
