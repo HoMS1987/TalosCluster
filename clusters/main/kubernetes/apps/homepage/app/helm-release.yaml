@@ -3,9 +3,6 @@ kind: HelmRelease
 metadata:
   name: homepage
   namespace: homepage
-  annotations:
-    # Flux must not delete this while it moves to a Kustomization of its own
-    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   interval: 15m
   chart:
