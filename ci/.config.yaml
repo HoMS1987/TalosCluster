@@ -28,7 +28,7 @@ dummyEnv:
   DOMAIN_0: dummy0.local
   DOMAIN_1: dummy1.local
   DOMAIN_1_ZONE_IDENTIFIER: dummy
-  WEBSITE_REPO_URL: ssh://git@github.com/dummy/website.git
+  WEBSITE_REPO: dummy/website
   DOMAIN_0_EMAIL: ci@dummy0.local
   DOMAIN_0_CLOUDFLARE_TOKEN: dummy
   PODNET: 10.42.0.0/16
