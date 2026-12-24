@@ -91,7 +91,7 @@ Cluster-Zeiten alle in UTC ohne Zeitzone. MESZ = UTC + 2 h, MEZ = UTC + 1 h. Dau
 | 04:20 | 06:20 | immich | profile | `20 4 * * *` | 52 s |
 | 04:45 | 06:45 | paperless-ngx | cnpg | `0 45 4 * * *` | – |
 
-Ohne Backup: blocky, grafana, plex-auto-languages
+Ohne Backup: blocky, grafana, plex-auto-languages, runnersdesk
 
 ### TrueNAS
 

@@ -4,6 +4,9 @@ metadata:
   name: runnersdesk
   namespace: flux-system
 spec:
+  dependsOn:
+    # Namespace and deploy key of the chart source
+    - name: website
   interval: 10m
   path: clusters/main/kubernetes/apps/runnersdesk/app
   prune: true
