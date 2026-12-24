@@ -1,0 +1,71 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: runnersdesk
+  namespace: runnersdesk
+spec:
+  interval: 15m
+  chart:
+    spec:
+      # A new chart version in the repository is installed, other commits are not
+      chart: ./charts/runnersdesk
+      sourceRef:
+        kind: GitRepository
+        name: runnersdesk-chart
+        namespace: website
+      interval: 15m
+  timeout: 15m
+  maxHistory: 3
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  uninstall:
+    keepHistory: false
+  values:
+    TZ: Europe/Berlin
+    imagePullSecret:
+      ghcr:
+        enabled: true
+        data:
+          registry: ghcr.io
+          username: HoMS1987
+          password: ${GHCR_TOKEN}
+          email: none@example.com
+    # RunnersDesk has no sign-in yet: internal only
+    ingress:
+      main:
+        enabled: true
+        ingressClassName: internal
+        integrations:
+          traefik:
+            enabled: false
+          certManager:
+            enabled: true
+            certificateIssuer: domain-0-le-prod
+        hosts:
+          - host: runnersdesk.${DOMAIN_0}
+            paths:
+              - path: /
+                pathType: Prefix
+    persistence:
+      data:
+        size: 1Gi
+    dependencies:
+      postgresql:
+        depconfig:
+          # Letters and digits only
+          password: ${RUNNERSDESK_DB_PASSWORD}
+        operator:
+          cluster:
+            instances: 1
+            singleNode: true
+            storage:
+              size: 5Gi
+            walStorage:
+              size: 2Gi

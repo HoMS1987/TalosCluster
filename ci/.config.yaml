@@ -16,6 +16,8 @@ skipList:
   - clusters/main/kubernetes/core/blocky-ui/app
   # Needs the ConfigMap that Flux creates from a private repository
   - clusters/main/kubernetes/apps/website/app
+  # Needs the chart and the image from a private repository
+  - clusters/main/kubernetes/apps/runnersdesk/app
   # Needs its CRDs, which the test installs without
   - clusters/main/kubernetes/kube-system/node-feature-discovery/app
 
@@ -49,6 +51,8 @@ dummyEnv:
   CLOUDFLARE_BUCKET_SECRET_KEY: dummy
   CLOUDFLARE_BUCKET_ENCR_KEY: dummy
   POSTGRES_PW: dummy
+  RUNNERSDESK_DB_PASSWORD: dummy
+  GHCR_TOKEN: dummy
   VALKEY_PW: dummy-ci-valkey-password
   KITCHENOWL_JWT_SECRET: dummy-ci-secret-0123456789abcdefghijklmnopqrstuvwxyz
   PAPERLESS_SECRET_KEY: dummy-ci-secret-0123456789abcdefghijklmnopqrstuvwxyz
