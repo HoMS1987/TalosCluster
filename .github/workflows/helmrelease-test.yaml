@@ -18,6 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.set.outputs.matrix }}
+      rendered: ${{ steps.set.outputs.rendered }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,6 +40,14 @@ jobs:
           else
             files=$(grep 'helm-release\.yaml$' <<< "$changed" || true)
           fi
+
+          # The render check covers the skipped HelmReleases too, and all of them when it changes itself
+          rendered="$files"
+          if grep -qxF '.github/scripts/template_helmrelease.sh' <<< "$changed"; then
+            rendered=$(git ls-files 'clusters/main/kubernetes/**/helm-release.yaml')
+          fi
+          rendered=$(while IFS= read -r file; do if [[ -f "$file" ]]; then echo "$file"; fi; done <<< "$rendered")
+          echo "rendered=$(jq -Rsc 'split("\n") | map(select(. != ""))' <<< "$rendered")" >> "$GITHUB_OUTPUT"
 
           mapfile -t skip_list < <(yq -r '.skipList[]' ci/.config.yaml)
           tested=()
@@ -67,9 +76,43 @@ jobs:
             echo "matrix=$(printf '%s\n' "${tested[@]}" | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
           fi
 
+  # Fast check without a cluster: do the charts render with the values as they go to the cluster?
+  template:
+    if: ${{ needs.detect.outputs.rendered != '[]' }}
+    needs: detect
+    name: HelmRelease Test - Render
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Load dummy env vars from config
+        run: yq e '.dummyEnv | to_entries | .[] | "\(.key)=\(.value)"' ci/.config.yaml >> "$GITHUB_ENV"
+
+      - name: Render HelmReleases
+        env:
+          HELMRELEASES: ${{ needs.detect.outputs.rendered }}
+        run: |
+          failed=()
+          while IFS= read -r file; do
+            echo "::group::${file}"
+            result=0
+            bash .github/scripts/template_helmrelease.sh "$file" || result=$?
+            echo "::endgroup::"
+            if [[ $result -ne 0 ]]; then
+              failed+=("$file")
+              echo "::error file=${file}::Render check failed, see the group above"
+            fi
+          done < <(jq -r '.[]' <<< "$HELMRELEASES")
+          [[ ${#failed[@]} -eq 0 ]]
+
   test:
     if: ${{ needs.detect.outputs.matrix != '[]' }}
-    needs: detect
+    needs:
+      - detect
+      - template
     name: HelmRelease Test - Install
     runs-on: ubuntu-latest
     strategy:
@@ -114,6 +157,7 @@ jobs:
     if: ${{ !cancelled() }}
     needs:
       - detect
+      - template
       - test
     name: HelmRelease Test - Success
     runs-on: ubuntu-latest
