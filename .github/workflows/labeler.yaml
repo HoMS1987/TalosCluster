@@ -2,10 +2,11 @@
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
 name: Labeler
 
-# pull_request_target runs with the base branch workflow and never checks out
-# the PR code, so the token can label PRs safely
+# GitHub blocks pull_request_target in public repositories by default. pull_request is enough
+# here: all PRs come from branches of this repository, so the token may set labels. PRs from
+# forks get a read-only token and are skipped.
 on:
-  pull_request_target:
+  pull_request:
     branches:
       - main
 
@@ -15,6 +16,7 @@ permissions:
 
 jobs:
   labeler:
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
     name: Labeler
     runs-on: ubuntu-latest
     steps:
