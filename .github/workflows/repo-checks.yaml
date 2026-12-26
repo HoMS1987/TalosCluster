@@ -6,6 +6,7 @@ name: Repo Checks
 #   - actionlint: GitHub workflow files and the scripts they run
 #   - Renovate config: validated with the pinned Renovate version (the hosted Mend app
 #     does not expose its version, Renovate keeps this pin up to date)
+#   - Talos / Kubernetes: the Talos version of the tuppr plans supports their Kubernetes version
 #   - pre-commit: the hooks of .pre-commit-config.yaml on all files (every PR)
 
 on:
@@ -25,6 +26,7 @@ jobs:
     outputs:
       workflows: ${{ steps.workflows.outputs.changed_files }}
       renovate: ${{ steps.renovate.outputs.changed_files }}
+      versions: ${{ steps.versions.outputs.changed_files }}
     steps:
       - name: Workflow files
         id: workflows
@@ -40,6 +42,14 @@ jobs:
           patterns: |
             .github/renovate.json5
             .github/renovate/**/*
+            .github/workflows/repo-checks.yaml
+      - name: Talos and Kubernetes versions
+        id: versions
+        uses: bjw-s-labs/action-changed-files@147be9638332cf68fd60714a610509d7a9360d60 # v0.7.0
+        with:
+          patterns: |
+            clusters/main/kubernetes/system/system-upgrade/tuppr-plans/**/*
+            .github/scripts/talos_k8s_compat.sh
             .github/workflows/repo-checks.yaml
 
   actionlint:
@@ -89,6 +99,19 @@ jobs:
           docker run --rm -v "$PWD:/cfg:ro" -w /cfg "ghcr.io/renovatebot/renovate:${RENOVATE_VERSION}" \
             renovate-config-validator --strict --no-global "${files[@]}"
 
+  versions:
+    if: ${{ needs.filter.outputs.versions != '[]' }}
+    needs: filter
+    name: Talos / Kubernetes
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check that Talos supports the Kubernetes version
+        run: bash .github/scripts/talos_k8s_compat.sh
+
   # The same hooks as the local git hook (whitespace, final newline, YAML syntax, merge
   # conflict markers). Fixes are not pushed: run `pre-commit run --all-files` and commit.
   pre-commit:
@@ -112,6 +135,7 @@ jobs:
     needs:
       - actionlint
       - renovate
+      - versions
       - pre-commit
     name: Repo Checks - Success
     runs-on: ubuntu-latest
