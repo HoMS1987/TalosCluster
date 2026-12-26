@@ -49,7 +49,7 @@ spec:
           - name: KUBERNETES_SERVICE_PORT
             value: "6443"
           - name: KUBECONFIG
-            value: /home/headlamp/.config/Headlamp/kubeconfigs/config
+            value: /tmp/.config/Headlamp/kubeconfigs/config
         image: alpine/kubectl:1.38.0
         name: create-kubeconfig
         securityContext:
@@ -62,7 +62,7 @@ spec:
           runAsNonRoot: true
           runAsUser: 100
         volumeMounts:
-          - mountPath: /home/headlamp/.config/Headlamp/kubeconfigs
+          - mountPath: /tmp/.config/Headlamp/kubeconfigs
             name: kubeconfig
             readOnly: false
 
@@ -70,9 +70,14 @@ spec:
       - name: kubeconfig
         emptyDir: {}
     volumeMounts:
-      - mountPath: /home/headlamp/.config/Headlamp/kubeconfigs
+      - mountPath: /tmp/.config/Headlamp/kubeconfigs
         name: kubeconfig
         readOnly: true
+
+    # Headlamp works with its ServiceAccount token; since 0.47 fresh installs get no binding by default
+    clusterRoleBinding:
+      create: true
+      clusterRoleName: cluster-admin
 
     config:
       watchPlugins: true
